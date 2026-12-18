@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9TC — local-first team chat</title>
+<style>
+  :root { color-scheme: light dark; --line:#8884; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; display:grid; grid-template-columns:240px 1fr; height:100vh; }
+  aside { border-right:1px solid var(--line); padding:16px; overflow:auto; }
+  main { display:flex; flex-direction:column; min-width:0; }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  #messages { flex:1; overflow:auto; padding:16px; }
+  .msg { padding:8px 0; border-bottom:1px solid var(--line); }
+  .meta { font-size:12px; opacity:.7; }
+  .chan { display:block; width:100%; text-align:left; padding:6px 8px; border:0; background:none; color:inherit; cursor:pointer; border-radius:6px; }
+  .chan.active { background:var(--accent); color:#fff; }
+  form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); }
+  input, select, button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); }
+  #body { flex:1; }
+  .draft { border:1px dashed var(--accent); border-radius:8px; padding:10px; margin:8px 0; }
+  @media (max-width:640px){ body{grid-template-columns:1fr} aside{display:none} }
+</style>
+</head>
+<body>
+<aside>
+  <h1 id="team">9TC</h1>
+  <p class="meta">Local-first. Your history stays in one JSON file on this machine.</p>
+  <h3>Channels</h3><div id="channels"></div>
+  <h3>Search</h3>
+  <input id="q" placeholder="Search history…" style="width:100%">
+  <div id="results"></div>
+</aside>
+<main>
+  <header>
+    <strong id="title">#general</strong>
+    <label>Posting as <select id="user"></select></label>
+    <span id="status" class="meta"></span>
+  </header>
+  <div id="drafts" style="padding:0 16px"></div>
+  <div id="messages"></div>
+  <form id="compose">
+    <input id="body" placeholder="Message… (@handle to mention)" autocomplete="off">
+    <button type="submit">Send</button>
+    <button type="button" id="saveDraft">Save draft</button>
+  </form>
+</main>
+<script>
+let state = null, channel = 'general';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path, opts) {
+  const r = await fetch(path, opts ? { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(opts) } : undefined);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+function authorName(id){ const u = state.users.find(u=>u.id===id); return u ? '@'+u.handle : id; }
+async function refresh() {
+  state = await api('/api/state');
+  $('team').textContent = state.name;
+  $('channels').innerHTML = state.channels.map(c =>
+    `<button class="chan ${c.name===channel?'active':''}" data-chan="${esc(c.name)}">#${esc(c.name)}${c.private?' 🔒':''}</button>`).join('');
+  document.querySelectorAll('[data-chan]').forEach(b => b.onclick = () => { channel = b.dataset.chan; refresh(); });
+  const keep = $('user').value;
+  $('user').innerHTML = state.users.map(u => `<option value="${esc(u.handle)}">@${esc(u.handle)}</option>`).join('');
+  if (keep) $('user').value = keep;
+  $('title').textContent = '#' + channel;
+  const msgs = await api('/api/messages?channel=' + encodeURIComponent(channel));
+  $('messages').innerHTML = msgs.map(m => `<div class="msg" style="${m.parentId?'margin-left:24px':''}">
+    <div class="meta">${esc(authorName(m.authorId))} · ${esc(m.createdAt)}${m.pinned?' · 📌 pinned':''}${m.editedAt?' · edited':''}</div>
+    <div>${m.deleted ? '<em>deleted</em>' : esc(m.body)}</div>
+    <div class="meta">${Object.entries(m.reactions||{}).map(([e,l])=>`${esc(e)} ${l.length}`).join(' ')}
+      <button data-react="${m.id}">👍</button> <button data-pin="${m.id}">📌</button></div></div>`).join('')
+    || '<p class="meta">No messages yet.</p>';
+  document.querySelectorAll('[data-react]').forEach(b => b.onclick = async () => { await api(`/api/messages/${b.dataset.react}/react`, {user:$('user').value, emoji:'👍'}); refresh(); });
+  document.querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => { await api(`/api/messages/${b.dataset.pin}/pin`, {}); refresh(); });
+  $('drafts').innerHTML = state.drafts.map(d => `<div class="draft">
+    <div class="meta">${d.source==='agent'?'🤖 Agent proposal — needs your approval':'Draft'} · ${esc(authorName(d.authorId))}</div>
+    <div>${esc(d.body)}</div>
+    <button data-approve="${d.id}">Approve &amp; send</button> <button data-reject="${d.id}">Reject</button></div>`).join('');
+  document.querySelectorAll('[data-approve]').forEach(b => b.onclick = async () => { await api(`/api/drafts/${b.dataset.approve}/approve`, {}); refresh(); });
+  document.querySelectorAll('[data-reject]').forEach(b => b.onclick = async () => { await api(`/api/drafts/${b.dataset.reject}/reject`, {}); refresh(); });
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+$('compose').onsubmit = async e => {
+  e.preventDefault();
+  const body = $('body').value.trim(); if (!body) return;
+  try { await api('/api/messages', { channel, author: $('user').value, body }); $('body').value=''; refresh(); }
+  catch (err) { $('status').textContent = err.message; }
+};
+$('saveDraft').onclick = async () => {
+  const body = $('body').value.trim(); if (!body) return;
+  await api('/api/drafts', { channel, author: $('user').value, body }); $('body').value=''; refresh();
+};
+$('q').oninput = async () => {
+  const q = $('q').value.trim();
+  if (!q) { $('results').innerHTML=''; return; }
+  const hits = await api('/api/search?q=' + encodeURIComponent(q) + '&user=' + encodeURIComponent($('user').value));
+  $('results').innerHTML = hits.map(h => `<div class="msg"><div class="meta">#${esc(h.channel)} · score ${h.score}</div>${esc(h.message.body)}</div>`).join('')
+    || '<p class="meta">No matches.</p>';
+};
+new EventSource('/api/events').addEventListener('change', () => refresh().catch(()=>{}));
+refresh().catch(err => { $('status').textContent = err.message; });
+</script>
+</body>
+</html>
