@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "name": "Demo Team",
+  "createdAt": "2026-12-18T03:08:14.829Z",
+  "seq": 10,
+  "users": [
+    {
+      "id": "u2",
+      "name": "Ada Lovelace",
+      "handle": "ada-lovelace",
+      "role": "admin",
+      "createdAt": "2026-12-18T03:08:14.854Z"
+    },
+    {
+      "id": "u3",
+      "name": "Grace Hopper",
+      "handle": "grace-hopper",
+      "role": "member",
+      "createdAt": "2026-12-18T03:08:14.854Z"
+    },
+    {
+      "id": "u4",
+      "name": "Sam Rivera",
+      "handle": "sam-rivera",
+      "role": "member",
+      "createdAt": "2026-12-18T03:08:14.854Z"
+    }
+  ],
+  "channels": [
+    {
+      "id": "c1",
+      "name": "general",
+      "topic": "Everything for the whole team",
+      "private": false,
+      "members": [
+        "u2",
+        "u3",
+        "u4"
+      ],
+      "createdAt": "2026-12-18T03:08:14.854Z"
+    },
+    {
+      "id": "c5",
+      "name": "releases",
+      "topic": "Shipping notes",
+      "private": false,
+      "members": [
+        "u2",
+        "u3",
+        "u4"
+      ],
+      "createdAt": "2026-12-18T03:08:14.854Z"
+    },
+    {
+      "id": "c6",
+      "name": "leads",
+      "topic": "Private planning",
+      "private": true,
+      "members": [
+        "u2",
+        "u3"
+      ],
+      "createdAt": "2026-12-18T03:08:14.855Z"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m7",
+      "channelId": "c1",
+      "authorId": "u2",
+      "body": "Morning all — the release checklist is pinned in #releases.",
+      "parentId": null,
+      "mentions": [],
+      "reactions": {},
+      "pinned": false,
+      "deleted": false,
+      "createdAt": "2026-12-18T03:08:14.855Z",
+      "editedAt": null
+    },
+    {
+      "id": "m8",
+      "channelId": "c1",
+      "authorId": "u3",
+      "body": "@sam-rivera can you confirm the deploy window?",
+      "parentId": "m7",
+      "mentions": [
+        "u4"
+      ],
+      "reactions": {},
+      "pinned": false,
+      "deleted": false,
+      "createdAt": "2026-12-18T03:08:14.856Z",
+      "editedAt": null
+    },
+    {
+      "id": "m9",
+      "channelId": "c5",
+      "authorId": "u4",
+      "body": "v1.0 checklist: tests green, changelog written, rollback plan ready.",
+      "parentId": null,
+      "mentions": [],
+      "reactions": {
+        "🚀": [
+          "u2"
+        ]
+      },
+      "pinned": true,
+      "deleted": false,
+      "createdAt": "2026-12-18T03:08:14.856Z",
+      "editedAt": null
+    }
+  ],
+  "drafts": [
+    {
+      "id": "d10",
+      "channelId": "c1",
+      "authorId": "u2",
+      "body": "Draft announcement: v1.0 is live, thanks everyone!",
+      "source": "agent",
+      "status": "pending",
+      "createdAt": "2026-12-18T03:08:14.856Z"
+    }
+  ],
+  "scheduled": [],
+  "reads": {
+    "u2": {
+      "c1": {
+        "messageId": "m7",
+        "at": "2026-12-18T03:08:14.855Z"
+      }
+    },
+    "u3": {
+      "c1": {
+        "messageId": "m8",
+        "at": "2026-12-18T03:08:14.856Z"
+      }
+    },
+    "u4": {
+      "c5": {
+        "messageId": "m9",
+        "at": "2026-12-18T03:08:14.856Z"
+      }
+    }
+  },
+  "saved": {}
+}
